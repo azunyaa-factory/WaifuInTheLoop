@@ -90,6 +90,28 @@ for o in 조각:
         v.co = p
 
 
+def 반폭(점들, z0):
+    """높이 z0에서 얼굴 앞쪽(귀와 뒤통수는 뺀다)의 반너비"""
+    m = (np.abs(점들[:, 2] - z0) < .02) & (점들[:, 1] < -.05)
+    return float(np.abs(점들[m, 0]).max()) if m.any() else 0.
+
+
+# 눈 위쪽: 받은 얼굴은 머리카락에 가려질 자리라 관자놀이 위가 옆으로 벌어져 있다. 그대로 두면 머리카락까지 밀려 벌어진다
+if 두.get('윗폭', 1.04):
+    모두 = np.vstack([np.array([o.matrix_world @ v.co for v in o.data.vertices]) for o in 조각])
+    살들 = [np.array([o.matrix_world @ o.data.vertices[i].co for p in o.data.polygons if 'Face_00_SKIN' in 재질(o, p) for i in p.vertices]) for o in 조각]
+    얼굴살 = np.vstack([V for V in 살들 if len(V)])                          # 속눈썹 줄은 얼굴 밖까지 나온 것이 있어 살만 잰다
+    눈폭 = max(반폭(얼굴살, z) for z in (-.32, -.30, -.28))
+    윗폭 = float(np.abs(모두[모두[:, 2] > -.12][:, 0]).max())
+    줄 = min(1., 눈폭 * 두.get('윗폭', 1.04) / 윗폭)
+    for o in 조각:
+        for v in o.data.vertices:
+            x, _, z = v.co
+            w = 부((z + .34) / .26) * 부((abs(x) - .20) / .18)              # 눈높이와 얼굴 가운데(눈, 눈썹)는 그대로다
+            v.co.x = x * (1 - (1 - 줄) * w)
+    print('## 눈 위쪽 반폭', round(윗폭 * 배율, 1), '->', round(윗폭 * 줄 * 배율, 1), '눈높이', round(눈폭 * 배율, 1))
+
+
 def 눈맞추기(o, 눈, 썹):
     V = np.array([v.co for v in o.data.vertices])
     재 = [set() for _ in V]
