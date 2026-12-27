@@ -1,0 +1,13 @@
+{
+ "format": "points/1",
+ "about": "Look at pictures/ruler-*.jpg and mark both edges of every lock with 4 to 8 points from root to tip. Give the same edge the same name in front and side. The front gives the position, the side the depth. A name ending in * is not pulled to a groove but used as marked (for hidden places). smooth_at is {first letters of a name: [y, ...]}, the heights at which a long tail is divided and smoothed in the first pass. From the split on, names listed there are not smoothed into a C or S, so if there are waves, mark more points at each bend",
+ "smooth_at": {},
+ "lines": {
+  "front": {
+   "example-left": [[484, 190], [474, 215], [468, 255], [471, 300], [497, 355]],
+   "example-right": [[517, 186], [525, 225], [524, 260], [515, 310], [497, 355]]
+  },
+  "side": {},
+  "back": {}
+ }
+}

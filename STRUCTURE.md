@@ -2,38 +2,36 @@
 
 English | [한국어](STRUCTURE.ko.md)
 
-File and folder names are in Korean. The tables give each name with its meaning.
-
 ## At a glance
 
 ```
-머리.py       hair        the single command. Links the stages and guards the gates. Only this file calls modules
-공통/         common      data formats and versions, stage gates, geometry, math, support surfaces
-모듈/         modules     one file per feature. Modules never call each other
-블렌더안/     in Blender  code that runs inside Blender. bpy appears only here
-얼굴들/       faces       ten bald faces to choose from
-틀/           templates   starting data and the correction page
-시험/         tests       small tests for each module
+hair.py       the single command. Links the stages and guards the gates. Only this file calls modules
+common/       data formats and versions, stage gates, geometry, math, support surfaces
+modules/      one file per feature. Modules never call each other
+in_blender/   code that runs inside Blender. bpy appears only here
+faces/        ten bald faces to choose from
+templates/    starting data and the correction page
+tests/        small tests for each module
 ```
 
 | Module | What it does | In → out |
 |---|---|---|
-| `그림` pictures | Splits the figure sheet into four views and finds the hair area | 피규어.jpg → 그림/ |
-| `색칠` color map | Splits the map into one piece per color and extracts the borders. Measures whether each lock stays in its own color | 색칠.jpg → 색칠.npz |
-| `선` lines | Follows grooves and color borders to get lock edges, then smooths each into one C or S. For tails it also keeps the unsmoothed wave | 점.json → 선.json |
-| `받침` support | The scalp, the outer surface of the whole hair, and the volume of the tail | 머리.npz → 받침.npz |
-| `다발` locks | Turns lines into 3D ribbons: large pieces → split → bundled | 선.json, 다발.json → ribbons |
-| `결` grain | Places ridges and grooves inside a surface | ribbons → ribbons with grain |
-| `짓기` build | Builds ribbons as zero-thickness surfaces and carves the grain | ribbons → 면.npz |
-| `위아래` over/under | Enforces the stated order and finds places where it is reversed | 위아래.json → height of each row |
-| `맞추기` fit | Raises the match score, with a penalty for getting thicker | → 맞춤.json |
-| `일치`, `폭`, `규칙` match, width, rules | Measure overlap, thickness in the middle, bends and tips | → 판/*-검사.json |
-| `얼굴맞추기`, `얼굴그리기` fit face, draw face | Work out how to fit the chosen head and eyes to the art or figure, and draw the eyes | 얼굴.json → 얼굴/맞춘.blend |
-| `얼굴일치` face match | Measures how far the head, eyes and brows are from the figure | → 얼굴/일치.jpg |
-| `얼굴`, `눌림` face, press | Push the face back where hair covers it, and measure the profile | 맞춘.blend → 얼굴/머리.blend |
-| `화면` page | Lets the person click to give corrections | → 의견.json, 위아래.json |
-| `부탁` request | Prepares text and pictures for an image model. Sends nothing | → 부탁/ |
-| `견줌`, `블렌더` compare, Blender | Side-by-side pictures, and the one way Blender is called | |
+| `pictures` | Splits the figure sheet into four views and finds the hair area | figure.jpg → pictures/ |
+| `colormap` | Splits the map into one piece per color and extracts the borders. Measures whether each lock stays in its own color | colormap.jpg → colormap.npz |
+| `lines` | Follows grooves and color borders to get lock edges, then smooths each into one C or S. For tails it also keeps the unsmoothed wave | points.json → lines.json |
+| `support` | The scalp, the outer surface of the whole hair, and the volume of the tail | head.npz → support.npz |
+| `locks` | Turns lines into 3D ribbons: large pieces → split → bundled | lines.json, locks.json → ribbons |
+| `grain` | Places ridges and grooves inside a surface | ribbons → ribbons with grain |
+| `build` | Builds ribbons as zero-thickness surfaces and carves the grain | ribbons → surfaces.npz |
+| `order` | Enforces the stated order and finds places where it is reversed | order.json → height of each row |
+| `fit` | Raises the match score, with a penalty for getting thicker | → fit.json |
+| `match`, `width`, `rules` | Measure overlap, thickness in the middle, bends and tips | → passes/*-check.json |
+| `fit_face`, `draw_face` | Work out how to fit the chosen head and eyes to the art or figure, and draw the eyes | face.json → face/fitted.blend |
+| `face_match` | Measures how far the head, eyes and brows are from the figure | → face/match.jpg |
+| `face`, `press` | Push the face back where hair covers it, and measure the profile | fitted.blend → face/head.blend |
+| `page` | Lets the person click to give corrections | → feedback.json, order.json |
+| `request` | Prepares text and pictures for an image model. Sends nothing | → request/ |
+| `compare`, `blender` | Side-by-side pictures, and the one way Blender is called | |
 
 Modules exchange only NumPy arrays and files, so a slow one can be rewritten in another language by replacing that one file.
 
@@ -58,9 +56,9 @@ At first we followed only its principles, and our first pass was clearly worse. 
 | What was missing | TressForm | Here now |
 |---|---|---|
 | Layout of the bangs | An upper sheet over a lower one in the middle, and one separate sheet on each side | Overlapping sheets looked lumpy from the side, so we switched to seashells, described below |
-| Splitting only the lower part | One wide sheet divides into several tips near the bottom, and the branches continue the flow above | `끝들` (tips) in `다발.json`, and `다발.가지` (branches) |
-| Grain inside a surface | Real ridges and grooves that run diagonally and fade out, undone if the surface folds | `결` and `짓기._결`. If it folds, it tries again with less depth |
-| Tail tips | Each tip splits at its own height and in its own direction | `끝들` for tails too |
+| Splitting only the lower part | One wide sheet divides into several tips near the bottom, and the branches continue the flow above | `tips` in `locks.json`, and `locks.branches` |
+| Grain inside a surface | Real ridges and grooves that run diagonally and fade out, undone if the surface folds | `grain` and `build._grain`. If it folds, it tries again with less depth |
+| Tail tips | Each tip splits at its own height and in its own direction | `tips` for tails too |
 
 Followed from the start: one open layer with no thickness; large surfaces → grooves and splits → check → compare with the source again; placing the two edges first; taking position from the front view and depth from the side view.
 
@@ -80,19 +78,19 @@ Overlapping sheets score slightly higher but look lumpy from the side, so we use
 When sheets overlap, each one is lifted forward to keep the order, so from the side the bangs looked lumpy and gaps opened. Moving whole sheets, or pushing in only the hidden parts, opened the gaps further or tore the surface. So the bangs are built like seashells.
 
 - Grooves fan out from the parting, and neighboring locks share one groove. They separate only at the notch, each going to its own tip. With no overlapping sheets, nothing can lift or gape.
-- There are several shells, each with its own `볼록` (bulge). The edges and tips of a shell stay put and only the inside swells.
+- There are several shells, each with its own `bulge`. The edges and tips of a shell stay put and only the inside swells.
 - A shell moves almost only forward and back. Pushing it at an angle spreads the front outline sideways.
-- If the bangs come to a point low down when seen from the side, raise `꼭대기` (peak) from .42 to about .3. Also check that a groove near the middle of the forehead was not given too deep a position. Depth is learned as one left-right symmetric surface, so a single middle groove can pull all the bangs back.
-- A lock that should sit on top is raised evenly by 2 to 3 px from the notch to the tip with `띄움` (lift). Pushing only the points that collide makes it lumpy.
+- If the bangs come to a point low down when seen from the side, raise `peak` from .42 to about .3. Also check that a groove near the middle of the forehead was not given too deep a position. Depth is learned as one left-right symmetric surface, so a single middle groove can pull all the bangs back.
+- A lock that should sit on top is raised evenly by 2 to 3 px from the notch to the tip with `lift`. Pushing only the points that collide makes it lumpy.
 - At the temples, the depth read from the picture falls inside the scalp. Bangs are moved forward as whole strands, and side locks gently outward. The unmoved lines are used only when pressing the face back.
 - From the notch, a tip heads straight for its end point and the bulge fades with it. If it follows the groove further and then turns, the tip swells and goes blunt. If it is still blunt, zoom in on the figure and check that the end point belongs to that lock.
 - Fitting does not move the grooves of a shell. Moving inner grooves barely changes the score, so they drifted and made the surface bumpy.
 
 ### The crown of swept-back hair
 
-- Write the line where the two mirrored halves meet as `가운데선` (center line). Without it, a deep groove runs down the middle.
-- If the outline is bumpy, lower the group's `결` (grain) to about .3. Grain can rise higher than the bulge.
-- If a gap shows behind the roots of the bangs or side locks, start the swept-back lines about 10 px further forward, underneath them, and set `뿌리눌림` (root press) to 0. The gap comes from pressed roots sinking below the surface.
+- Write the line where the two mirrored halves meet as `center_line`. Without it, a deep groove runs down the middle.
+- If the outline is bumpy, lower the group's `grain` to about .3. Grain can rise higher than the bulge.
+- If a gap shows behind the roots of the bangs or side locks, start the swept-back lines about 10 px further forward, underneath them, and set `root_press` to 0. The gap comes from pressed roots sinking below the surface.
 
 Still different:
 
@@ -126,8 +124,8 @@ This is measured only in views where both edges have a line. Swept-back hair and
 ## Where this differs from the planned flow
 
 - Lines come before the face. They are needed to know how far to press the face back under the hair.
-- The head and eyes are fitted twice: once to the original art before there is a figure (`민머리`), and once to the figure (the `얼굴` stage). If you supply your own `민머리.blend`, it is used as is.
-- Above the eyes, the head is narrowed to at most 1.04 times its width at eye level. The source faces flare out above the temples because hair was meant to hide that part, and the flare pushes the hair outward too. To change the limit, set `윗폭` (upper width) under `두상` (head) in `얼굴.json`.
+- The head and eyes are fitted twice: once to the original art before there is a figure (the `bald` command), and once to the figure (the `face` stage). If you supply your own `bald.blend`, it is used as is.
+- Above the eyes, the head is narrowed to at most 1.04 times its width at eye level. The source faces flare out above the temples because hair was meant to hide that part, and the flare pushes the hair outward too. To change the limit, set `upper_width` under `head` in `face.json`.
 - Sending pictures to an image model is not included. Only the prompt and the pictures to upload are prepared.
 - For an under-layer color map there is only a prompt. No stage reads the result yet.
 - A long tail is smoothed into a C or S only as large pieces in the first pass, separately for the bend at the tie, the attached part and the loose part. **From the split stage on, it is released** to follow the figure's waves. If the waves are smoothed first, the places where strands separate disappear. Bangs and side locks stay a single C or S to the end.

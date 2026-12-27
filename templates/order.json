@@ -1,0 +1,5 @@
+{
+ "format": "order/1",
+ "about": "Which of two overlapping locks is on top. top and bottom are names of locks or groups. range is [upper y, lower y], or null for all heights. To say that one goes under from some height, write two rows with different ranges. who is person or AI, and the person wins if they disagree. Example: {\"top\": \"left_inner\", \"bottom\": \"left_outer\", \"range\": null, \"view\": null, \"who\": \"AI\", \"words\": \"read from the figure\"}",
+ "relations": []
+}
