@@ -82,6 +82,7 @@ When sheets overlap, each one is lifted forward to keep the order, so from the s
 - Grooves fan out from the parting, and neighboring locks share one groove. They separate only at the notch, each going to its own tip. With no overlapping sheets, nothing can lift or gape.
 - There are several shells, each with its own `볼록` (bulge). The edges and tips of a shell stay put and only the inside swells.
 - A shell moves almost only forward and back. Pushing it at an angle spreads the front outline sideways.
+- If the bangs come to a point low down when seen from the side, raise `꼭대기` (peak) from .42 to about .3. Also check that a groove near the middle of the forehead was not given too deep a position. Depth is learned as one left-right symmetric surface, so a single middle groove can pull all the bangs back.
 - A lock that should sit on top is raised evenly by 2 to 3 px from the notch to the tip with `띄움` (lift). Pushing only the points that collide makes it lumpy.
 - At the temples, the depth read from the picture falls inside the scalp. Bangs are moved forward as whole strands, and side locks gently outward. The unmoved lines are used only when pressing the face back.
 - From the notch, a tip heads straight for its end point and the bulge fades with it. If it follows the groove further and then turns, the tip swells and goes blunt. If it is still blunt, zoom in on the figure and check that the end point belongs to that lock.
