@@ -1,5 +1,7 @@
 # 구조
 
+[English](STRUCTURE.md) | 한국어
+
 ## 한눈에
 
 ```

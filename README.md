@@ -1,67 +1,83 @@
 # WaifuInTheLoop
 
-애니 캐릭터 그림에 맞춰 얼굴을 고치고 3D 머리카락을 짓는다. AI가 짓고, 사람이 보고 고칠 데를 알려 주고, AI가 다시 짓는다. 쓰는 명령은 하나다.
+English | [한국어](README.ko.md)
+
+Fits a face to an anime character picture and builds 3D hair for it. An AI agent builds, a person looks and points out what is wrong, and the agent builds again. There is only one command.
 
 ```powershell
-python 머리.py 폴더
+python 머리.py FOLDER
 ```
 
-지금 어디까지 됐고 다음에 무엇을 할지 알려 준다. 시킨 일을 하고 `python 머리.py 폴더 다음`을 돌린다. 처음이면 `python 머리.py 폴더 새로`.
+It tells you which stage you are on and what to do next. Do that, then run `python 머리.py FOLDER 다음`. For a new character, start with `python 머리.py FOLDER 새로`.
 
-| 단계 | 할 일 | 넘어가는 문 |
+Commands, file names and the program's output are in Korean. The tables below give the exact word to type and what it means.
+
+| Command | Meaning |
+|---|---|
+| `새로` | create a new character folder |
+| `다음` | run the next stage |
+| `다시 STAGE` | run a stage again |
+| `화면` | open the page where the person marks corrections |
+| `오케이 STAGE "words"` | record the person's approval, in their own words |
+| `민머리` | fit the bald head to the original art, before there is a figure picture |
+| `부탁 KIND` | prepare a prompt and pictures for an image model. Nothing is sent |
+
+## Stages
+
+| Stage | What to do | Gate |
 |---|---|---|
-| 피규어 | `피규어.jpg`를 넣는다. 없으면 `부탁 다각도` → `부탁 피규어` | 네 방향으로 나뉜다 |
-| 색칠 | 다발마다 색을 칠한 `색칠.jpg`를 넣는다. 없으면 `부탁 색칠` | 피규어와 자리가 맞는다 |
-| 선 | `그림/눈금-*.jpg`와 `그림/색칠-*.jpg`를 보고 `점.json`과 `다발.json`을 쓴다 | 선이 모두 C나 S 하나다. 꼬리는 물결을 찍은 그대로 둔다 |
-| 얼굴 | `그림/눈금-얼굴.jpg`를 보고 `얼굴.json`에 두상과 눈의 자리를 적는다 | **유저의 오케이** |
-| 첫판 | 큰 면만으로 모양이 서는지 본다 | 큰 면의 일치율 |
-| 나눔 | `위아래.json`에 겹친 짝마다 누가 위인지 적는다 | 뒤집힌 데가 없다 |
-| 맞추기 | `다음`만 돌린다 | 더 안 오르고, 가운데가 두꺼운 다발이 없다 |
-| 의견 | `화면`을 띄워 유저의 말을 받고 고친다 | **유저의 오케이** |
-| 묶음 | `다음`만 돌린다 | 맞추기와 같다 |
-| 완성 | `나온것/견줌.jpg`를 유저에게 보인다 | |
+| `피규어` figure | Add `피규어.jpg`, a 2×2 sheet of a figure: front, 45°, side, back. If you have none, use `부탁 다각도` (angles), then `부탁 피규어` (figure) | It splits into four views |
+| `색칠` color map | Add `색칠.jpg`, the same sheet with every lock painted its own color. If you have none, use `부탁 색칠` | It lines up with the figure |
+| `선` lines | Read `그림/눈금-*.jpg` and `그림/색칠-*.jpg`, then write `점.json` (points) and `다발.json` (locks) | Every line is a single C or S. Tails keep their waves |
+| `얼굴` face | Read `그림/눈금-얼굴.jpg`, then write the head and eye positions in `얼굴.json` | **The person's approval** |
+| `첫판` first pass | Check that the shape stands up with large surfaces only | Match score of the large surfaces |
+| `나눔` split | For each overlapping pair, write in `위아래.json` which lock is on top | Nothing is in the wrong order |
+| `맞추기` fit | Just run `다음` | The score stops rising and no lock is too thick in the middle |
+| `의견` feedback | Open `화면`, take the person's corrections, and fix them | **The person's approval** |
+| `묶음` bundle | Just run `다음` | Same as fit |
+| `완성` finish | Show `나온것/견줌.jpg` to the person | |
 
-검사 말의 뜻: `✗`는 고쳐야 넘어간다. `△`는 그림을 보고 정한다. `?`는 유저에게 묻는다.
+In the reports, `✗` must be fixed before moving on, `△` is a judgment call to make from the picture, and `?` is a question for the person.
 
-## 피규어 그림이 아직 없을 때
+## If you have no figure picture yet
 
-1. `원화.jpg`(정면)를 넣고 [얼굴 열 개](얼굴들/보기.jpg)에서 눈매가 비슷한 것을 골라 `얼굴.json`의 `"바탕"`에 적는다.
-2. `python 머리.py 폴더 민머리`를 돌려 `얼굴/첫얼굴.jpg`를 유저에게 보인다. 원화에 맞게 고치는 법은 [얼굴맞추기.py](모듈/얼굴맞추기.py) 맨 위에 있다.
-3. 유저가 됐다고 하면 `부탁 다각도` → `부탁 피규어` → `부탁 색칠`의 차례로 그림을 받는다.
+1. Add `원화.jpg` (the original art, front view). Pick the closest eyes from the [ten faces](얼굴들/보기.jpg) and write that name under `"바탕"` (base) in `얼굴.json`.
+2. Run `python 머리.py FOLDER 민머리` and show `얼굴/첫얼굴.jpg` to the person. The notes at the top of [얼굴맞추기.py](모듈/얼굴맞추기.py) (in Korean) explain how to adjust it.
+3. Once they approve, get the pictures in this order: `부탁 다각도` → `부탁 피규어` → `부탁 색칠`.
 
-## 유저가 고칠 데를 알려 주는 화면
+## The correction page
 
 ```powershell
-python 머리.py 폴더 화면
+python 머리.py FOLDER 화면
 ```
 
-두 다발을 차례로 누르고 "위에 있어요", "밑에 있어요", "어느 높이부터 파고들어요" 가운데 고른다. 흐름은 그림 위에 그어서 알려 준다. "다 했어요"를 누르면 자료에 남고, 다음 짓기가 그 말을 지킨다. 못 지킨 데가 있으면 그 자리를 알려 주고 넘어가지 않는다.
+Click two locks, then choose "this one is on top", "this one is underneath", or "it goes under from this height". Draw on the picture to show how a lock should flow. Press the done button to save. The next build has to follow those corrections. If it cannot, it shows where and does not move on.
 
-## 필요한 것
+## Requirements
 
 - Windows, Python 3.12, numpy, scipy, pillow
-- Blender 5.3. 얼굴 고치기와 사진 찍기에만 쓴다. 나머지는 Blender 없이 돈다
+- Blender 5.3, used only to edit the face, render and export. Everything else runs without it
 
-## 고칠 때
+## Changing the code
 
-- [구조.md](구조.md)에 모듈과 자료가 있다. 모듈 하나만 고치면 되게 나눴다
-- 고친 뒤에는 시험을 돌린다. 3초쯤 걸린다
+- [STRUCTURE.md](STRUCTURE.md) describes the modules and data. Each module can be changed on its own
+- Run the tests after a change. They take a few seconds
 
 ```powershell
 python -m unittest discover -s 시험 -t .
 ```
 
-## 다음에 고칠 것
+## Known problems
 
-1. 앞머리 가운데의 겹친 짧은 끝이 아직 조금 뭉툭하다
-2. 머리끈 옆 가장자리가 울퉁불퉁하다
-3. 꼬리와 옆머리의 끝 몇 개가 뭉툭하고, 목덜미의 뾰족한 끝이 없다
-4. 45도에서 꼬리 바깥의 가는 가닥 뿌리가 허공에 떠 보인다
+1. The short overlapping tips in the middle of the bangs are still a little blunt
+2. The edge next to a hair tie is bumpy
+3. A few tips on tails and side locks are blunt, and the pointed tips at the nape are missing
+4. From 45°, the roots of the thin outer strands of a tail look detached
 
-## 얼굴의 출처
+## Where the faces come from
 
-`얼굴들/`의 얼굴은 파일에 CC0로 적힌 VRoid 견본 넷(Base_Female, Sendagaya_Shino, Victoria_Rubin, Vivi)에서 왔고, 눈모양이 다른 일곱은 그것을 고친 것이다. 견본은 [vrm-samples](https://github.com/madjin/vrm-samples)에서 받았다.
+The faces in `얼굴들/` come from four VRoid samples marked CC0 in their files (Base_Female, Sendagaya_Shino, Victoria_Rubin, Vivi). The seven with other eye shapes are edits of those. The samples were downloaded from [vrm-samples](https://github.com/madjin/vrm-samples).
 
-## 이용 조건
+## License
 
-[MIT](LICENSE). 이름만 남기면 누구나 쓰고 고칠 수 있다. `얼굴들/`의 바탕이 된 VRoid 견본은 CC0다.
+[MIT](LICENSE). Anyone may use and change it as long as the copyright notice stays. The VRoid samples behind `얼굴들/` are CC0.
