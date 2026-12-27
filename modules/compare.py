@@ -1,9 +1,9 @@
-"""Makes a picture with several versions side by side in four views"""
+"""Makes a picture with several versions side by side in every view"""
 import os
 
 from PIL import Image, ImageDraw, ImageFont
 
-views = ('front', '45', 'side', 'back')
+from common import geometry
 
 
 def font(size):
@@ -20,8 +20,10 @@ def load(p, base=(200, 200, 204)):
     return b.convert('RGB')
 
 
-def side_by_side(rows, path, box=(220, 125, 805, 845), zoom=.8):
+def side_by_side(rows, path, box=None, zoom=.8):
     """rows: [(title, {view: picture or path})]"""
+    views = [v for v in geometry.views if v in rows[0][1]]
+    box = box or ((262, 88, 762, 630) if len(views) == 6 else (220, 125, 805, 845))
     w, h = int((box[2] - box[0]) * zoom), int((box[3] - box[1]) * zoom)
     canvas = Image.new('RGB', (w * len(views), (h + 40) * len(rows)), 'white')
     d = ImageDraw.Draw(canvas)

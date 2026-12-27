@@ -1,6 +1,6 @@
 """Reads the picture in which every lock has its own color. It is the basis for where to divide locks. Runs without Blender
 
-In: a picture painted in the same 2×2 layout as the figure, unfolded into views
+In: a picture painted in the same layout as the figure, unfolded into views
 Out: colormap.npz {"cells-VIEW": which piece each cell belongs to (0 is none), "name": the view of each piece, "color": the color of each piece}
 borders(...)       lines where pieces meet. Line extraction follows them together with the grooves
 color_shares(...)  for each built lock, how much of what shows lies inside one piece. A low share means the lock's border disagrees with the color map

@@ -49,11 +49,14 @@ def measure(surfaces, line_sets, scale):
         a, b = m['line_names']
         if m['mirror'] or m['open_tip'] or not a:
             continue
-        for v in ('front', 'side', 'back'):
+        for v in geometry.scored:
             items = line_sets['lines'].get(v, {})
             if a not in items or b not in items:
                 continue
-            y0 = max(min(p[1] for p in items[n]) for n in (a, b))
+            tops = [min(p[1] for p in items[n]) for n in (a, b)]
+            if all(items[n][0][1] - top > .5 * (max(p[1] for p in items[n]) - top) for n, top in zip((a, b), tops)):  # a strand that stands up and falls over is at one height twice, so its width cannot be read by height
+                continue
+            y0 = max(tops)
             y1 = min(items[a][-1][1], items[b][-1][1])
             fork = m['joined'][0] or m['joined'][1]
             y_list = np.arange(np.ceil(y0), y1, 4.)

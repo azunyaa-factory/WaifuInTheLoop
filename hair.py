@@ -6,7 +6,7 @@
   python hair.py FOLDER page               open the page where the person clicks to mark corrections, and wait until they press done
   python hair.py FOLDER ok STAGE "the person's words"
   python hair.py FOLDER bald               build the bald head from face.json, next to original.jpg if there is one. Use it before there is a figure
-  python hair.py FOLDER request KIND       prepare the pictures and prompt for an image model (angles, figure, colormap, underlayer)
+  python hair.py FOLDER request KIND       prepare the pictures and prompt for an image model (angles, figure, colormap, underlayer). Add --six for six views
   python hair.py FOLDER new [--test]       create a new character folder
 
 Modules never call each other. Only this file links them, and only files pass between stages
@@ -25,6 +25,8 @@ from common.stages import Blocked  # noqa: E402
 from modules import compare, grain, rules, pictures, press, locks, fit, support, request, blender, colormap, lines, face, draw_face, fit_face, face_match, order, match, build, width, page  # noqa: E402
 
 crop_boxes = {'front': (330, 120, 740, 860), 'side': (330, 120, 770, 860), 'back': (220, 120, 540, 860), '45': (330, 120, 800, 860)}
+crop_boxes |= {v + '-right': (1024 - x1, y0, 1024 - x0, y1) for v, (x0, y0, x1, y1) in crop_boxes.items() if v in ('side', '45')}
+whole_head = (270, 90, 754, 660)  # with six views the two sides differ, so every view shows all of the hair
 build_inputs = ['lines.json', 'locks.json', 'order.json', 'face/head.npz']
 stage_list = [  # name, input files, needs the person's ok
     ('figure', ['figure.jpg'], False),
@@ -39,8 +41,8 @@ stage_list = [  # name, input files, needs the person's ok
     ('finish', [*build_inputs, 'fit.json', 'bundle_fit.json'], False),
 ]
 todo = {
-    'figure': 'Put figure.jpg (front, 45°, side, back in a 2×2 sheet) in the folder. If there is none, choose a face in face.json, match it to the original art with "bald", get the person\'s ok, make the prompts with "request angles" and "request figure", and send them to an image model once the person agrees',
-    'colormap': 'Put colormap.jpg (the same 2×2 sheet as the figure, every lock painted its own color) in the folder. If there is none, make the prompt with "request colormap" and send it to an image model once the person agrees',
+    'figure': 'Put figure.jpg (front, 45°, side, back in a 2×2 sheet) in the folder. If the hair differs on the left and right, use a 3×2 sheet: front, 45°, side, back, right side, right 45°. If there is none, choose a face in face.json, match it to the original art with "bald", get the person\'s ok, make the prompts with "request angles" and "request figure", and send them to an image model once the person agrees',
+    'colormap': 'Put colormap.jpg (the same sheet as the figure, every lock painted its own color) in the folder. If there is none, make the prompt with "request colormap" and send it to an image model once the person agrees',
     'lines': 'Look at pictures/ruler-*.jpg and at pictures/colormap-*.jpg, which has the color borders drawn on it. In points.json, mark both edges of every lock from root to tip with 4 to 8 points. Describe the locks in locks.json. Follow the examples in templates/',
     'face': 'Read the positions in pictures/ruler-face.jpg, write the head and eyes in face.json, and run this (the top of modules/fit_face.py explains how). If you add your own bald.blend, it is used as is. Show face/compare.jpg to the person and get their ok',
     'first_pass': 'Check that the shape stands up with large surfaces only. If it is off, fix the outer edges in points.json',
@@ -73,24 +75,30 @@ class Workshop:
     def figure(self):
         if not os.path.exists(self.path('figure.jpg')):
             raise Blocked(todo['figure'])
-        d = pictures.cut_sheet(self.path('figure.jpg'), self.path('pictures'))
+        d = pictures.cut_sheet(self.path('figure.jpg'), self.path('pictures'), more_colors=self.plan().get('hair_colors', []))
         self._cache.clear()
         _, pics, _ = self.images()
-        for v, c in crop_boxes.items():
-            pictures.ruler(pics[v], c, self.path('pictures', f'ruler-{v}.jpg'))
+        for v in pics:
+            pictures.ruler(pics[v], whole_head if len(pics) == 6 else crop_boxes[v], self.path('pictures', f'ruler-{v}.jpg'))
         fit_face.ruler(pics, d['scale'], self.path('pictures', 'ruler-face.jpg'))
         return True, [f'scale {d["scale"]}. Look at: pictures/ruler-*.jpg']
 
     def colormap(self):
         if not os.path.exists(self.path('colormap.jpg')):
             raise Blocked(todo['colormap'])
-        _, pics, _ = self.images()
+        scale, pics, _ = self.images()
         painted = Image.open(self.path('colormap.jpg')).convert('RGB')
         layout = formats.read('pictures', self.path('pictures', 'pictures.json'))['layout']
-        d = colormap.read({v: pictures.unfold(painted, i, layout) for i, v in enumerate(pictures.views)})
+        painted = {v: pictures.unfold(painted, i, layout) for i, v in enumerate(geometry.sheet(layout)[1])}
+        if self.plan().get('hair_colors'):  # several colors in the hair: read where the hair is from the color map
+            cells = pictures.find_painted(pics, painted, scale)
+            pictures.save_cells(cells, self.path('pictures'))
+            self._cache.clear()
+            painted = {v: Image.composite(g, Image.new('RGB', g.size, (200, 200, 200)), Image.fromarray(cells[v][0])) for v, g in painted.items()}
+        d = colormap.read(painted)
         formats.write('colormap', self.path('colormap.npz'), d)
-        for v, c in crop_boxes.items():
-            colormap.draw(d, pics, v, c, self.path('pictures', f'colormap-{v}.jpg'))
+        for v in pics:
+            colormap.draw(d, pics, v, whole_head if len(pics) == 6 else crop_boxes[v], self.path('pictures', f'colormap-{v}.jpg'))
         hit = colormap.align(d, {v: t for v, (t, _) in self.images()[2].items()})
         notes = [f'{v}: {n} pieces, {px_off}px off the figure' for v, (n, px_off) in hit.items()]
         far = [v for v, (_, px_off) in hit.items() if px_off > 5]
@@ -121,7 +129,7 @@ class Workshop:
         bases = support.make(T, spec, scale)
         builder = locks.Builder(spec, formats.read('lines', self.path('lines.json')), bases, scale, raw_lines=True)
         edges = [builder.edge(d[k], group.get('support', 'scalp'), group) for group in spec['groups'] if group['kind'] in ('bangs', 'side_lock') for d in group['locks'] for k in ('left', 'right')]
-        table = press.measure(edges, bases['scalp'])
+        table = press.measure(edges, bases['scalp'], at_most=spec.get('press_limit', .17))
         with open(self.path('face', 'press.json'), 'w', encoding='utf-8') as f:
             json.dump(table, f)
         blender.run_job('carve', {'bald': bald_path, 'press': self.path('face', 'press.json'), 'out_blend': self.path('face', 'head.blend'), 'out_npz': self.path('face', 'head.npz')})
@@ -130,7 +138,7 @@ class Workshop:
         values = face.measure(board.face, pics)
         formats.write('face_values', self.path('face', 'values.json'), {'bald': formats.signature(bald_path), **values})
         face.compare(pics, shots, values, self.path('face', 'compare.jpg'))
-        rate, mismatches = face_match.measure(pics, {v: Image.open(self.path('face', v + '.png')).convert('RGBA') for v in geometry.views}, scale, self.path('face', 'match.jpg'))
+        rate, mismatches = face_match.measure(pics, {v: Image.open(self.path('face', v + '.png')).convert('RGBA') for v in pics}, scale, self.path('face', 'match.jpg'))
         return True, [f'pressed the head under the hair back by up to {np.max(table["values"]) * scale:.0f}px. The face seen from the front is unchanged', f'the profile is {values["profile_diff"]}px off the figure', f'head and eyes match {rate:.0%}', *mismatches, 'Look at: face/compare.jpg, face/match.jpg. Show them to the person and get their ok']
 
     def first_pass(self):
@@ -228,7 +236,7 @@ class Workshop:
         bases = self.supports(spec)
         builder = locks.Builder(spec, line_sets, bases, scale, {'shifts': shifts or {}})
         ribbons = grain.add(builder.build(level), spec, scale)  # no grain is carved while fitting, so the outline stays the same
-        extras = [build.undercap(spec['undercap'], bases, scale)] if spec.get('undercap') else []
+        extras = [build.undercap(spec['undercap'], bases, scale, spec.get('undercap_lift', .004))] if spec.get('undercap') else []
         for n in spec.get('ties', {}):
             tie = build.hair_tie(n, builder.knot(n))
             opposite = abs(spec['ties'][n]['place'][0] - 512) / scale > .05  # a single tie in the middle, as on a ponytail, is not mirrored onto itself
@@ -256,9 +264,9 @@ class Workshop:
         """(notes, passed). Fails if a middle is too thick or a stated order is reversed"""
         scale, _, _ = self.images()
         board = self.board()
-        owner = {v: board.stack([board.piece(m, v) for m in meshes], v)[1] for v in geometry.views}
+        owner = {v: board.stack([board.piece(m, v) for m in meshes], v)[1] for v in board.cells}
         table = board.measure(owner)
-        painted = colormap.color_shares(formats.read('colormap', self.path('colormap.npz')), {v: owner[v] for v in ('front', 'side', 'back')}, [m['name'] for m in meshes])
+        painted = colormap.color_shares(formats.read('colormap', self.path('colormap.npz')), {v: owner[v] for v in geometry.scored_on(board)}, [m['name'] for m in meshes])
         straying = [r for r in painted if r['share'] < .6 and meshes[[m['name'] for m in meshes].index(r['name'])]['kind'] not in ('under', 'tie')]
         row = width.measure(meshes, self.line_sets(level), scale)
         head = width.violations(row)
@@ -280,7 +288,7 @@ class Workshop:
         line_sets = self.line_sets(level)['lines']
         scale, _, _ = self.images()
         bases = self.supports(spec)
-        group_lines = {group['name']: [(v, n) for v in fit.views for n in dict.fromkeys(d[k] for d in group['locks'] for k in ('left', 'right')) if n in line_sets.get(v, {})] for group in spec['groups'] if group['kind'] != 'swept' and not group.get('shell')}  # moving the inner grooves of a shell barely changes the score, so they would drift. Keep them as read from the figure
+        group_lines = {group['name']: [(v, n) for v in geometry.scored for n in dict.fromkeys(d[k] for d in group['locks'] for k in ('left', 'right')) if n in line_sets.get(v, {})] for group in spec['groups'] if group['kind'] != 'swept' and not group.get('shell')}  # moving the inner grooves of a shell barely changes the score, so they would drift. Keep them as read from the figure
         this = 'fit' if level == 'split' else 'bundle'
         if self.gate.status_of(this) == 'failed' and os.path.exists(self.path(out_path)):  # if the inputs are unchanged, go on from where it stopped
             shifts = formats.read('fit', self.path(out_path))['shifts']
@@ -317,12 +325,12 @@ class Workshop:
         return passes and not rising, [*findings, f'Look at: passes/{level}-fit.jpg']
 
     def render(self, meshes, place, **more):
-        scale, _, _ = self.images()
+        scale, figure, _ = self.images()
         os.makedirs(self.path(place), exist_ok=True)
         if meshes is not None:
             formats.write('surfaces', self.path(place, 'surfaces.npz'), formats.pack_ragged(meshes, ['grid']))
         spec = self.plan()
-        pics = {v: [a, self.path(place, f'{v}.png')] for v, a in geometry.views.items()}
+        pics = {v: [geometry.views[v], self.path(place, f'{v}.png')] for v in figure}
         blender.run_job('model', {'bald': self.path('face', 'head.blend'), 'surfaces': self.path(place, 'surfaces.npz') if meshes is not None else None, 'color': spec.get('color', [250, 186, 104]), 'tie_color': spec.get('tie_color', [38, 36, 40]),
                          'scale': scale, 'blend': more.get('blend'), 'glb': more.get('glb'), 'pictures': pics})
         return {v: compare.load(p[1]) for v, p in pics.items()}
@@ -341,28 +349,30 @@ class Workshop:
         relations = formats.read('order', self.path('order.json'), {'relations': []})['relations']
         expanded, _ = order.expand(relations, meshes)
         board = self.board()
-        owner = {v: board.stack([board.piece(m, v) for m in meshes], v)[1] for v in geometry.views}
+        owner = {v: board.stack([board.piece(m, v) for m in meshes], v)[1] for v in board.cells}
         current = order.current(meshes, board, expanded)
-        d = page.data(os.path.basename(self.folder), meshes, owner, {v: compare.load(self.path('passes', name, v + '.png')) for v in geometry.views}, pics, current, order.find_flipped(meshes, board, expanded), relations)
+        d = page.data(os.path.basename(self.folder), meshes, owner, {v: compare.load(self.path('passes', name, v + '.png')) for v in pics}, pics, current, order.find_flipped(meshes, board, expanded), relations)
         d['questions'] = order.pierced_pairs(current)
         reply = page.serve(page.page_html(d), lambda x: formats.write('feedback', self.path('feedback.json'), {'flows': [], 'words': '', **x}), port, show, lambda *a: print(*a, flush=True))
         formats.write('order', self.path('order.json'), {'relations': page.merge(reply, relations)})
         print(f"From the person: order {len(reply.get('order', []))}, flows {len(reply.get('flows', []))}, words {reply.get('words', '')!r}")
         print('The order is now in order.json. For flows and words, read feedback.json and fix points.json and locks.json. Then "next"')
 
-    def request(self, kind):
+    def request(self, kind, six=False):
+        figure = self.path('figure.jpg')
+        six = six or os.path.exists(figure) and pictures.layout(Image.open(figure)) == 'six'
         if kind not in request.texts:
             raise Blocked('kinds: ' + ', '.join(request.texts))
-        path = request.write(kind, self.path('request'))
+        path = request.write(kind, self.path('request'), six)
         if kind == 'angles':
             bald_path = next((p for p in (self.path('bald.blend'), self.path('face', 'first.blend')) if os.path.exists(p)), None)
             if not bald_path:
                 raise Blocked('Run "bald" first')
-            blender.run_job('model', {'bald': bald_path, 'surfaces': None, 'scale': 280, 'pictures': {v: [a, self.path('request', f'bald-{v}.png')] for v, a in geometry.views.items()}})
-            request.gather([self.path('request', f'bald-{v}.png') for v in geometry.views], self.path('request', 'angles-upload.png'))
+            blender.run_job('model', {'bald': bald_path, 'surfaces': None, 'scale': 280, 'pictures': {v: [a, self.path('request', f'bald-{v}.png')] for v, a in geometry.views.items() if six or v in geometry.four}})
+            request.gather([self.path('request', f'bald-{v}.png') for v in geometry.views if six or v in geometry.four], self.path('request', 'angles-upload.png'))
             uploads = 'the original art and request/angles-upload.png'
         else:
-            uploads = {'figure': 'the 2×2 picture you got from "angles" (in a new chat)', 'colormap': 'figure.jpg', 'underlayer': 'figure.jpg and the color map'}[kind]
+            uploads = {'figure': 'the picture you got from "angles" (in a new chat)', 'colormap': 'figure.jpg', 'underlayer': 'figure.jpg and the color map'}[kind]
         print(f'Prompt: {path}\nUpload with it: {uploads}\nSend it only after the person agrees')
 
     # ── running stages ──
@@ -422,7 +432,7 @@ def main(notes):
         elif command == 'bald':
             shop.bald()
         elif command == 'request' and more:
-            shop.request(more[0])
+            shop.request(more[0], '--six' in more)
         elif command not in ('status', 'new'):
             raise Blocked('Unknown command. Run python hair.py to see how to use it')
         shop.report()

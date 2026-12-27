@@ -88,15 +88,20 @@ if job.get('surfaces'):
     end = np.cumsum(d['grid_shape'].prod(1))
     grids = [d['grid'][a:b].reshape(shape) for a, b, shape in zip(np.r_[0, end[:-1]], end, d['grid_shape'])]
     color = linear(job['color'])
-    hair_mat = cel('hair', color, (color[0] * .74, color[1] * .52, color[2] * .42), (min(color[0] * 1.08, 1), min(color[1] * 1.22, 1), min(color[2] * 1.7, 1)))
-    under_mat = flat_material('undercap', (color[0] * .60, color[1] * .38, color[2] * .28))
-    line_mat = flat_material('hair_line', (color[0] * .30, color[1] * .13, color[2] * .08))
+    warm = color[0] > color[2] * 1.3  # yellow and brown hair turns red in the shade. Other colors only get darker
+
+    def hair_cel(name, c, warm):
+        return cel(name, c, tuple(v * k for v, k in zip(c, (.74, .52, .42) if warm else (.62, .57, .68))), tuple(min(v * k, 1) for v, k in zip(c, (1.08, 1.22, 1.7) if warm else (1.12, 1.12, 1.12))))
+    hair_mat = hair_cel('hair', color, warm)
+    other_mats = {c: hair_cel(f'hair-{i + 2}', linear(c), linear(c)[0] > linear(c)[2] * 1.3) for i, c in enumerate(sorted({tuple(m['color']) for m in meta if m.get('color')}))}
+    under_mat = flat_material('undercap', tuple(v * k for v, k in zip(color, (.60, .38, .28) if warm else (.46, .40, .48))))
+    line_mat = flat_material('hair_line', tuple(v * k for v, k in zip(color, (.30, .13, .08) if warm else (.17, .13, .18))))
     tie_mat = cel('hair_tie', linear(job['tie_color']), dim(linear(job['tie_color']), .4))
     line_verts, line_faces = [], []
     for m, G in zip(meta, grids):
         R, C = G.shape[:2]
         F = [(i * C + j, i * C + j + 1, (i + 1) * C + j + 1, (i + 1) * C + j) for i in range(R - 1) for j in range(C - 1)]
-        add_object('hair-' + m['name'], G.reshape(-1, 3).tolist(), F, {'under': under_mat, 'tie': tie_mat}.get(m['kind'], hair_mat))
+        add_object('hair-' + m['name'], G.reshape(-1, 3).tolist(), F, {'under': under_mat, 'tie': tie_mat}.get(m['kind'], other_mats[tuple(m['color'])] if m.get('color') else hair_mat))
         if m['kind'] in ('under', 'tie'):
             continue
         length = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G[:, C // 2], axis=0), axis=1))]

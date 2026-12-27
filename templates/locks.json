@@ -3,12 +3,15 @@
  "about": {
   "groups": "Start with the large pieces. kind is one of bangs, side_lock, swept, tail. support is scalp (default), hair or tail_volume-NAME. With mirror true, the other side is built too. With side_strand true, it is left out of the first pass. root_press is {line name: px, default: px} and presses roots that start under another lock, and the parting, toward the scalp. grain is the strength of the grooves carved into the surface: 1 if left out, 0 for none. shell ties bangs into a few sheets and swells them: [{locks: [name, ...], bulge: px, lift: {name: px}}]. lift raises a lock that belongs on top evenly from the fork, and 2 to 3 is enough. The edges and tips of a sheet stay and only the inside swells. Start with 3 to 12px",
   "locks": "Within a group, list them from the left. left and right are line names from points.json. groove is the y where the groove with the right neighbor starts to show, fork is the y where a gap really opens (null if joined to the end). inner_grooves is [[place across 0 to 1, start y]]. tuck is the extra width under the neighbors [left px, right px]. root_taper is only for strands sprouting from a tail. tips divides only the lower part of a wide sheet: [{share: [u0, u1], start: where it divides 0 to 1, tip: [front x, side x, y], direction: [x, y, z], taper: 1.5 to 2.4}]. Bangs are built like seashells: left and right are grooves fanning out from the parting, and neighbors use the same names. A groove ends at the notch, and that height goes in fork. tip: [front x, side x or null, y] is the end point of the lock",
-  "outline": "Outer outline of the hair without the tail. front and back are measured in the side picture, side in the front picture, as [px from the center (512), y]",
+  "outline": "Outer outline of the hair without the tail. front and back are measured in the side picture, side in the front picture, as [px from the center (512), y]. side_right is optional: the character's right side, also as positive px",
   "front_outline": "Frontmost outline of the bangs in the side picture [y, x]",
   "tail_volume": "Volume of a tied tail. For each name [[y, front x and back x in the side picture, inner x and outer x in the front picture]]",
   "ties": "Hair ties. For each name {place: [front x, side x, y], yaw: degrees, pitch: degrees, thickness: px, flat: 0 to 1}",
   "tied_lines": "Lines that start or end at a tie. For each line name [tie name, degrees (0 top, 90 front, 180 bottom, 270 back), root or tip]",
-  "undercap": "Edge of one layer laid underneath so that no skin shows. From the middle of the forehead to the front of the ear [[view, x, y]]"
+  "press_limit": "How far the head under the hair may be pressed back (.17 if left out). 0 keeps your own bald.blend as it is",
+  "color": "[r, g, b] of the hair. A group or a lock can have its own color, such as dyed ends",
+  "hair_colors": "Other colors in the hair [[r, g, b]], such as dyed ends. With this, the place of the hair is read from the color map. Write it before running the figure stage",
+  "undercap": "Edge of one layer laid underneath so that no skin shows. From the middle of the forehead to the front of the ear [[view, x, y]]. undercap_lift is how far it stands off the scalp (.004 if left out)"
  },
  "outline": {},
  "groups": [

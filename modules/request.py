@@ -3,6 +3,8 @@ import os
 
 from PIL import Image
 
+from common.geometry import layouts
+
 texts = {
     'angles': '''Look at the two attached images. The first is the character's original art, seen from the front. The second is a 2×2 sheet of the same face with a bald head, seen from the front, 45 degrees, the side and the back.
 Draw the first character's hair on all four cells of the second image.
@@ -23,23 +25,33 @@ Draw the first character's hair on all four cells of the second image.
 }
 
 
-def gather(picture_paths, path, width=1500, ratio=4 / 3):
-    """Front, 45°, side and back in one 2×2 sheet, placed like the 'tall' layout in pictures.py"""
-    w, h = width // 2, int(width // 2 * ratio)
-    canvas = Image.new('RGB', (w * 2, h * 2), (200, 200, 200))
-    k = 2.1 * 280 / w  # how many px of the 1024 picture one px of the sheet covers
+def for_six(text):
+    """The same prompt for a 3×2 sheet"""
+    for a, b in (('2×2', '3×2'), ('four cells', 'six cells'), ('seen from the front, 45 degrees, the side and the back', 'seen from the front, 45 degrees left, the left side, the back, the right side and 45 degrees right')):
+        text = text.replace(a, b)
+    return text
+
+
+def gather(picture_paths, path, width=1500, backdrop=(200, 200, 200)):
+    """Four pictures make a 2×2 sheet (3:4), six make a 3×2 sheet (3:2). Placed like 'tall' and 'six' in pictures.py. Give a backdrop far from the hair color, or gray hair gets lost"""
+    six = len(picture_paths) == 6
+    across, cell, upper, _ = (3, *layouts['six']) if six else (2, *layouts['tall'])
+    w = width // across
+    h = w if six else int(w * 4 / 3)
+    canvas = Image.new('RGB', (w * across, h * 2), backdrop)
+    k = cell * 280 / w  # how many px of the 1024 picture one px of the sheet covers
     for i, p in enumerate(picture_paths):
         a = Image.open(p).convert('RGBA')
-        b = Image.new('RGBA', a.size, (200, 200, 200, 255))
+        b = Image.new('RGBA', a.size, (*backdrop, 255))
         b.alpha_composite(a)
-        cell = b.convert('RGB').transform((w, h), Image.AFFINE, (k, 0, 512 - w / 2 * k, 0, k, (1 - .72) * 280), Image.BICUBIC, fillcolor=(200, 200, 200))
-        canvas.paste(cell, (i % 2 * w, i // 2 * h))
+        cell = b.convert('RGB').transform((w, h), Image.AFFINE, (k, 0, 512 - w / 2 * k, 0, k, (1 - upper) * 280), Image.BICUBIC, fillcolor=backdrop)
+        canvas.paste(cell, (i % across * w, i // across * h))
     canvas.save(path)
 
 
-def write(kind, folder):
+def write(kind, folder, six=False):
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, kind + '-request.txt')
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(texts[kind] + '\n')
+        f.write((for_six(texts[kind]) if six else texts[kind]) + '\n')
     return path

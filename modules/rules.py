@@ -15,7 +15,7 @@ def look(surface, scale, released=()):
     R = len(G)
     k = int(R * surface.get('detached_at', 0))
     center = G[k:, G.shape[1] // 2]
-    for v in geometry.views if surface['kind'] not in released else ():  # count in the directions people see
+    for v in geometry.four if surface['kind'] not in released else ():  # count in the directions people see
         p = geometry.project(center, v, scale)[:, :2]
         if np.linalg.norm(p[-1] - p[0]) > 40 and geometry.bend_count(p, 10) > 1:
             out.append(f'bends more than twice in {v}')

@@ -1,6 +1,6 @@
 """Makes the surfaces that locks lie on from the bald head and the hair outline. Runs without Blender
 
-In: head.npz (triangles of the bald head), "outline" and "tail_volume" in locks.json (picture px)
+In: head.npz (triangles of the bald head), "outline" (side_right is optional, for hair that differs on the right) and "tail_volume" in locks.json (picture px)
 Out: support.npz. scalp = the scalp, hair = the smooth outer surface of all the hair without the tail, tail_volume-NAME = the volume of a tied tail
 """
 import numpy as np
@@ -35,6 +35,7 @@ def make(triangles, plan, scale):
     if outline:  # join the front, side and back outlines with ellipses
         front, side, back = (_outline(outline[k], scale)[None] for k in ('front', 'side', 'back'))
         c, s = np.cos(angles)[:, None], np.sin(angles)[:, None]
+        side = np.where(s < 0, _outline(outline.get('side_right', outline['side']), scale)[None], side)
         hull = 1 / np.sqrt(c ** 2 / np.where(c > 0, front, back) ** 2 + s ** 2 / side ** 2)
     else:
         hull = head + .06

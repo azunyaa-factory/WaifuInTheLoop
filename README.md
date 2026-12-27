@@ -18,13 +18,13 @@ It tells you which stage you are on and what to do next. Do that, then run `pyth
 | `page` | open the page where the person marks corrections |
 | `ok STAGE "words"` | record the person's approval, in their own words |
 | `bald` | fit the bald head to the original art, before there is a figure picture |
-| `request KIND` | prepare a prompt and pictures for an image model: `angles`, `figure`, `colormap` or `underlayer`. Nothing is sent |
+| `request KIND` | prepare a prompt and pictures for an image model: `angles`, `figure`, `colormap` or `underlayer`. With `--six`, for a six-view sheet. Nothing is sent |
 
 ## Stages
 
 | Stage | What to do | Gate |
 |---|---|---|
-| `figure` | Add `figure.jpg`, a 2×2 sheet of a figure: front, 45°, side, back. If you have none, use `request angles`, then `request figure` | It splits into four views |
+| `figure` | Add `figure.jpg`, a 2×2 sheet of a figure: front, 45°, side, back. If the hair differs on the left and right, use a 3×2 sheet: front, 45°, side, back, right side, right 45°. If you have none, use `request angles`, then `request figure` | It splits into the views |
 | `colormap` | Add `colormap.jpg`, the same sheet with every lock painted its own color. If you have none, use `request colormap` | It lines up with the figure |
 | `lines` | Read `pictures/ruler-*.jpg` and `pictures/colormap-*.jpg`, then write `points.json` and `locks.json` | Every line is a single C or S. Tails keep their waves |
 | `face` | Read `pictures/ruler-face.jpg`, then write the head and eye positions in `face.json` | **The person's approval** |

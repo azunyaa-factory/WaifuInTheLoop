@@ -6,8 +6,8 @@ It does not know how locks are built. It takes a function that builds them
 """
 import numpy as np
 
+from common import geometry
 
-views = ('front', 'side', 'back')
 cost_per_px, limit = .00012, 9.
 
 
@@ -19,6 +19,7 @@ def one_round(make_surfaces, lines_by_group, board, score, thick_penalty, allowe
     """make_surfaces(group name, shifts) → the surfaces of that group. lines_by_group: {group: [(view, line name)]}. (new shifts, score before, score after)
     allowed(view, line name, knots): is the shifted line still a single C or S
     resting: knots that did not improve in either direction in the last round. They are not tried again while the stride stays the same"""
+    views = geometry.scored_on(board)
     resting = set() if resting is None else resting
     shifts = {v: {n: list(k) for n, k in items.items()} for v, items in shifts.items()}
     surface = {d: make_surfaces(d, shifts) for d in lines_by_group}

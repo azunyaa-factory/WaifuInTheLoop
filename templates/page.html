@@ -22,14 +22,14 @@ aside{background:#fff;border-radius:10px;padding:12px;font-size:15px;max-height:
 <aside><div id="picked"></div><div id="choices"></div><h3>Your notes</h3><div id="noted"></div><h3>Questions for you</h3><div id="questions"></div><h3>Anything else</h3><textarea id="words" placeholder="Write anything you like"></textarea></aside></main>
 <script>
 const D=/*DATA*/null;
-const $=i=>document.getElementById(i),BLUE='#1769e0',ORANGE='#e8720c',fullBox=[190,120,834,850],headBoxes={front:[362,140,662,440],'45':[330,140,660,470],side:[330,140,660,470],back:[360,140,664,470]};let box=fullBox,zoomed=true;   // part of the picture to show
+const $=i=>document.getElementById(i),BLUE='#1769e0',ORANGE='#e8720c',fullBox=[190,120,834,850],headBoxes={front:[362,140,662,440],'45':[330,140,660,470],side:[330,140,660,470],back:[360,140,664,470],'side-right':[364,140,694,470],'45-right':[364,140,694,470]};let box=fullBox,zoomed=true;   // part of the picture to show
 let v='front',mode='order',first=null,second=null,pending=null,hovered=-1,drawing=null;
 const reply={order:[],flows:[],words:'',all_done:false},pics={},cells={};
 $('name').textContent=D.name;
 const nameOf=k=>D.locks[k].name, label=n=>n.endsWith('-mirror')?n.slice(0,-7)+' (other side)':n;
 async function prepare(){for(const[k,b]of Object.entries(D.views)){const f=s=>new Promise(r=>{const g=new Image;g.onload=()=>r(g);g.src=s});
   pics[k]={built:await f(b.built),figure:await f(b.figure)};const c=document.createElement('canvas');c.width=c.height=b.side_px;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(await f(b.cells),0,0);cells[k]={size:b.side_px,data:x.getImageData(0,0,b.side_px,b.side_px).data}}
- for(const k of ['front','45','side','back'].filter(k=>k in D.views)){const b=document.createElement('button');b.textContent=k==='45'?'45°':k;b.onclick=()=>{v=k;refresh()};b.dataset.v=k;$('views').append(b)}refresh()}
+ for(const k of ['front','45','side','back','side-right','45-right'].filter(k=>k in D.views)){const b=document.createElement('button');b.textContent=k.replace('45','45°').replace('-',' ');b.onclick=()=>{v=k;refresh()};b.dataset.v=k;$('views').append(b)}refresh()}
 const scale=()=>1024/Math.max(box[2]-box[0],box[3]-box[1]);
 const place=(c,e)=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width*1024/scale()+box[0],(e.clientY-r.top)/r.height*1024/scale()+box[1]]};
 function ownerAt(x,y){const c=cells[v],k=c.size/1024;for(const[a,b]of[[0,0],[3,0],[-3,0],[0,3],[0,-3]]){const X=Math.floor((x+a)*k),Y=Math.floor((y+b)*k);if(X<0||Y<0||X>=c.size||Y>=c.size)continue;const n=c.data[(Y*c.size+X)*4]-1;if(n>=0&&!['under','tie'].includes(D.locks[n].kind))return n}return -1}

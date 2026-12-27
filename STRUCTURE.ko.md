@@ -16,7 +16,7 @@ tests/             모듈마다 작은 시험
 
 | 모듈 | 하는 일 | 받는 것 → 내는 것 |
 |---|---|---|
-| `pictures` 그림 | 피규어를 네 방향으로 나누고 머리카락 자리를 찾는다 | figure.jpg → pictures/ |
+| `pictures` 그림 | 피규어를 네 방향이나 여섯 방향으로 나누고 머리카락 자리를 찾는다. `locks.json`에 `hair_colors`가 있으면 색칠 그림에서 찾는다 | figure.jpg → pictures/ |
 | `colormap` 색칠 | 색마다 조각으로 나누고 경계를 낸다. 지은 다발이 제 색 안에 있는지 잰다 | colormap.jpg → colormap.npz |
 | `lines` 선 | 골과 색의 경계를 따라 다발의 가장자리를 뽑고 C나 S 하나로 편다. 꼬리는 펴지 않은 물결 선도 함께 남긴다 | points.json → lines.json |
 | `support` 받침 | 두피, 머리카락 전체의 겉면, 꼬리의 부피 | head.npz → support.npz |

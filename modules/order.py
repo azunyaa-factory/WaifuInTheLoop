@@ -107,8 +107,8 @@ def _layer(board, surface, view):
     return board.piece(surface, view, np.stack([row, geometry.normals(G) @ geometry.toward_viewer(view), cells], -1))
 
 
-def _views(r):
-    return [r['view']] if r.get('view') else ['front', 'side', 'back']
+def _views(r, board):
+    return [r['view']] if r.get('view') else geometry.scored_on(board)
 
 
 def _judged(r, overlap, zoom, by_name):
@@ -138,7 +138,7 @@ def solve(make_surfaces, board, all_relations, row_counts, scalp, rounds=14):
         left_over = {n: np.maximum(scalp.gap(by_name[n]['grid'][:, [0, by_name[n]['grid'].shape[1] // 2, -1]]) - .012, 0) for n in used}
         wrong_count = 0
         for r in all_relations:
-            for v in _views(r):
+            for v in _views(r, board):
                 for n in (r['top'], r['bottom']):
                     if (n, v) not in piece:
                         piece[n, v] = _layer(board, by_name[n], v)
@@ -177,7 +177,7 @@ def find_flipped(surfaces, board, all_relations, tolerance=1.):
     by_name = {m['name']: m for m in surfaces}
     piece, out = {}, []
     for r in all_relations:
-        for v in _views(r):
+        for v in _views(r, board):
             for n in (r['top'], r['bottom']):
                 if (n, v) not in piece:
                     piece[n, v] = _layer(board, by_name[n], v)
@@ -198,7 +198,7 @@ def current(surfaces, board, all_relations=(), at_least=60):
     said = {frozenset((r['top'], r['bottom'])) for r in all_relations}
     shown = [m for m in surfaces if m['kind'] not in ('under', 'tie')]
     out = []
-    for v in ('front', 'side', 'back'):
+    for v in geometry.scored_on(board):
         layers = [_layer(board, m, v) for m in shown]
         for i, a in enumerate(shown):
             for j in range(i + 1, len(shown)):

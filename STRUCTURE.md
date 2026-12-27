@@ -16,7 +16,7 @@ tests/        small tests for each module
 
 | Module | What it does | In → out |
 |---|---|---|
-| `pictures` | Splits the figure sheet into four views and finds the hair area | figure.jpg → pictures/ |
+| `pictures` | Splits the figure sheet into four or six views and finds the hair area. With `hair_colors` in `locks.json`, the area comes from the color map | figure.jpg → pictures/ |
 | `colormap` | Splits the map into one piece per color and extracts the borders. Measures whether each lock stays in its own color | colormap.jpg → colormap.npz |
 | `lines` | Follows grooves and color borders to get lock edges, then smooths each into one C or S. For tails it also keeps the unsmoothed wave | points.json → lines.json |
 | `support` | The scalp, the outer surface of the whole hair, and the volume of the tail | head.npz → support.npz |

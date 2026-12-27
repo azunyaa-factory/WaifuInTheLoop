@@ -31,13 +31,19 @@ min_gap = {'bangs': .014, 'side_lock': .012}  # at least this far from the scalp
 class DepthMap:
     """The front surface learned from lines that have a partner. Smoothly gives how far it stands out from or sinks into the hair surface"""
 
-    def __init__(self, pair_points, hull):
-        self.hull = hull
+    def __init__(self, pair_points, hull, both_sides=False):
+        self.hull, self.both_sides = hull, both_sides  # both_sides: left and right were read separately. Otherwise the left is used for both
         self.P = np.array(pair_points, float).reshape(-1, 3)
-        if len(self.P):
+        self._w = None
+
+    @property
+    def w(self):
+        """Solved on first use. The fit makes a builder for every try but lends it the map of the round, so solving at once would be wasted"""
+        if self._w is None:
             base_y = self._base(self.P[:, 0], self.P[:, 2])
             K = self._kernel(self.P[:, [0, 2]], self.P[:, [0, 2]])
-            self.w = np.linalg.solve(K + .02 * np.eye(len(K)), self.P[:, 1] - base_y)
+            self._w = np.linalg.solve(K + .02 * np.eye(len(K)), self.P[:, 1] - base_y)
+        return self._w
 
     @staticmethod
     def _kernel(A, B):
@@ -51,7 +57,7 @@ class DepthMap:
         x, z = np.asarray(x, float), np.asarray(z, float)
         y = self._base(x, z)
         if len(self.P):
-            y = y + self._kernel(np.stack([np.abs(x), z], 1), self.P[:, [0, 2]]) @ self.w
+            y = y + self._kernel(np.stack([x if self.both_sides else np.abs(x), z], 1), self.P[:, [0, 2]]) @ self.w
         return y
 
 
@@ -109,6 +115,9 @@ class Builder:
         self.raw_lines = raw_lines  # pressing the face uses lines not moved above the scalp. If they were moved, there would be nothing to press
         self.plan, self.support, self.scale = plan, support, scale
         self.lines = {v: {n: shifted_line(p, ((fitted or {}).get('shifts', {}).get(v, {})).get(n)) for n, p in items.items()} for v, items in lines['lines'].items()}
+        right = self.lines.pop('side-right', {})
+        self.lines['side'] = {**{n: np.array(p, float) * [-1, 1] + [1024, 0] for n, p in right.items()}, **self.lines.get('side', {})}  # from here on both sides are read alike
+        self.on_right = set(right) - set(lines['lines'].get('side', {}))
         elsewhere = {d[k] for group in plan['groups'] if group.get('support', 'scalp') != 'scalp' for d in group['locks'] for k in ('left', 'right')}
         pairs = []
         for n, p in self.lines.get('front', {}).items():
@@ -117,10 +126,10 @@ class Builder:
                 z = 1 - q[:, 1] / scale
                 y = (_x_at_height(self.lines['side'][n], z, scale) - 512) / scale
                 m = np.isfinite(y)
-                pairs += [[abs(a), b, c] for a, b, c in zip((q[m, 0] - 512) / scale, y[m], z[m])]
+                pairs += [[a if right else abs(a), b, c] for a, b, c in zip((q[m, 0] - 512) / scale, y[m], z[m])]
         for y, x in plan.get('front_outline', []):  # frontmost outline in the side picture = depth at the middle of the front
-            pairs += [[0., (x - 512) / scale, 1 - y / scale], [.05, (x - 512) / scale + .012, 1 - y / scale]]
-        self.depth_map = DepthMap(pairs, support['hair'])
+            pairs += [[0., (x - 512) / scale, 1 - y / scale], *([a, (x - 512) / scale + .012, 1 - y / scale] for a in ((.05, -.05) if right else (.05,)))]
+        self.depth_map = DepthMap(pairs, support['hair'], bool(right))
         self.saved = {}
 
     def knot(self, name):
@@ -172,7 +181,7 @@ class Builder:
             P = np.stack([x, y0, z], 1)
         else:
             q = geometry.resample(present['side'], dense)
-            P = surface.meet(np.stack([0 * q[:, 0], (q[:, 0] - 512) / scale, 1 - q[:, 1] / scale], 1), 0, 1)
+            P = surface.meet(np.stack([0 * q[:, 0], (q[:, 0] - 512) / scale, 1 - q[:, 1] / scale], 1), 0, -1 if name in self.on_right else 1)
         if name == cells.get('center_line'):  # the line that meets the mirrored half must be exactly in the middle or a gap opens
             P[:, 0] = 0
         if not self.raw_lines and cells.get('support', 'scalp') == 'scalp' and cells.get('kind') in min_gap and horizontal == 'front':
@@ -272,7 +281,7 @@ class Builder:
                 self.even_width(A, B, K[i], K[i + 1])
             w = np.linalg.norm(B - A, axis=1)
             carved = [] if level == 'split' else [[u, float(np.clip(_reach((A + B) / 2, y0, self.scale), 0, 1)), .92 if d.get('fork') is not None else .8] for u, y0 in d.get('inner_grooves', [])]
-            out.append({'name': d['name'], 'group': group['name'], 'kind': group['kind'], 'support': sup, 'left': A, 'right': B, 'width': w,
+            out.append({'name': d['name'], 'group': group['name'], 'kind': group['kind'], 'color': d.get('color', group.get('color')), 'support': sup, 'left': A, 'right': B, 'width': w,
                       'joined': [K[i], K[i + 1]], 'neighbors': [items[i - 1]['name'] if K[i] else '', items[i + 1]['name'] if K[i + 1] else ''], 'groove_rows': [groove_rows[i], groove_rows[i + 1]], 'lift': float(d.get('lift', group.get('lift', .02))),
                       'bulge': float(d.get('bulge', group.get('bulge', .16))), 'cling': float(group.get('cling', 0 if sup == 'scalp' else 1)), 'release': group.get('release'), 'sprout': bool(d.get('root_taper')),
                       'root_press': [group.get('root_press', {}).get(d[k], group.get('root_press', {}).get('default', 0)) / self.scale for k in ('left', 'right')],

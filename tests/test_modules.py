@@ -6,7 +6,7 @@ import urllib.request
 import numpy as np
 from PIL import Image, ImageDraw
 
-from common import geometry
+from common import geometry, surfaces
 from modules import compare, grain, rules, pictures, press, locks, fit, support, request, colormap, lines, face, order, match, build, width, page
 from tests import helpers
 
@@ -312,21 +312,52 @@ class FaceTest(unittest.TestCase):
 
 
 class PicturesTest(unittest.TestCase):
+    def test_painted_hair_is_found_by_the_difference_and_not_by_color(self):
+        figure = Image.new('RGB', (1024, 1024), (90, 108, 140))
+        d = ImageDraw.Draw(figure)
+        d.rectangle((300, 600, 700, 1000), fill=(25, 25, 28))  # black clothes
+        painted = figure.copy()
+        for g, up, low in ((figure, (216, 207, 214), (30, 155, 150)), (painted, (230, 40, 40), (250, 200, 30))):
+            d = ImageDraw.Draw(g)
+            d.rectangle((400, 150, 620, 400), fill=up)
+            d.rectangle((400, 400, 620, 560), fill=low)
+        hair, _ = pictures.find_painted({'front': figure}, {'front': painted}, 280)['front']
+        self.assertTrue(hair[200:350, 420:600].all() and hair[420:540, 420:600].all())
+        self.assertFalse(hair[620:].any() or hair[:, :380].any())
+
+    def test_a_strand_that_falls_over_is_not_measured_by_height(self):
+        arch = [[500, 160], [480, 130], [440, 115], [400, 130], [360, 180]]
+        surface = {'name': 'a', 'line_names': ['l', 'r'], 'mirror': False, 'open_tip': False, 'joined': [0, 0], 'grid': np.zeros((30, 21, 3))}
+        self.assertEqual(width.measure([surface], {'lines': {'front': {'l': arch, 'r': [[x + 8, y + 8] for x, y in arch]}}}, 280), [])
+
     def test_requested_sheet_unfolds_to_the_same_place(self):
         import os
         import tempfile
         with tempfile.TemporaryDirectory() as d:
-            path = []
+            path = {}
             for v in geometry.views:
                 g = Image.new('RGB', (1024, 1024), (200, 200, 200))
                 ImageDraw.Draw(g).rectangle([500, 268, 524, 292], fill=(200, 30, 30))
-                path.append(os.path.join(d, v + '.png'))
-                g.save(path[-1])
-            request.gather(path, os.path.join(d, 'sheet.png'))
-            a = np.asarray(pictures.unfold(Image.open(os.path.join(d, 'sheet.png')), 2, 'tall')).astype(int)
-            y, x = np.nonzero(a[..., 0] - a[..., 1] > 90)
-            self.assertAlmostEqual(x.mean(), 512, delta=1.5)
-            self.assertAlmostEqual(y.mean(), 280, delta=1.5)
+                path[v] = os.path.join(d, v + '.png')
+                g.save(path[v])
+            for name, last in (('tall', 3), ('six', 5)):
+                request.gather([path[v] for v in geometry.sheet(name)[1]], os.path.join(d, 'sheet.png'))
+                whole = Image.open(os.path.join(d, 'sheet.png'))
+                self.assertEqual(pictures.layout(whole), name)
+                for i in (2, last):
+                    a = np.asarray(pictures.unfold(whole, i, name)).astype(int)
+                    y, x = np.nonzero(a[..., 0] - a[..., 1] > 90)
+                    self.assertAlmostEqual(x.mean(), 512, delta=1.5)
+                    self.assertAlmostEqual(y.mean(), 280, delta=1.5)
+
+    def test_a_lock_on_the_right_side_goes_to_the_right(self):
+        support_surfaces = {'scalp': surfaces.RoundSurface(np.full((120, 61), .5)), 'hair': surfaces.RoundSurface(np.full((120, 61), .56))}
+        plan = {'groups': [{'name': 'g', 'kind': 'swept', 'locks': [{'name': 'g', 'left': 'a', 'right': 'b'}]}]}
+        line = [[470, 250], [460, 300], [450, 340]]
+        for v, sign in (('side', 1), ('side-right', -1)):
+            P = locks.Builder(plan, {'lines': {v: {'a': line, 'b': line}}}, support_surfaces, 280).edge('a', 'scalp', plan['groups'][0])
+            self.assertTrue((P[:, 0] * sign > .2).all())
+            np.testing.assert_allclose(geometry.project(P, v, 280)[[0, -1], 0], [470, 450], atol=2)
 
     def test_support_leaves_out_ears_and_shoulders(self):
         D = support.directions()

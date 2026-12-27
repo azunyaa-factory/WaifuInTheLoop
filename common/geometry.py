@@ -1,13 +1,28 @@
 """Positions and curves. Head width = 1, the front is -Y, the character's left is +X, up is +Z
 
-Pictures are 1024px with the center of the head at (512, scale). Picture x is +X from the front, +Y (backward) from the side and -X from the back
+Pictures are 1024px with the center of the head at (512, scale). Picture x is +X from the front, +Y (backward) from the side, -X from the back and -Y (forward) from the right side
 """
 import math
 
 import numpy as np
 
-views = {'front': 0, '45': 45, 'side': 90, 'back': 180}
+views = {'front': 0, '45': 45, 'side': 90, 'back': 180, 'side-right': -90, '45-right': -45}  # a 2×2 sheet has the first four. A 3×2 sheet adds the character's right side
+four = ('front', '45', 'side', 'back')
+scored = ('front', 'side', 'side-right', 'back')  # 45° is left out because the figure's angle is not exact
 size = 1024
+# layouts of the angle sheets made by request.py: cell width (head width = 1), top of the cell to the center of the head, scale (px)
+layouts = {'six': (2.0, .72, 280), 'tall': (2.1, .72, 280), 'wide': (2.8, .72, 280), 'short': (1.68, .68, 400)}
+
+
+def sheet(name):
+    """(columns, the views in reading order)"""
+    return (3, tuple(views)) if name == 'six' else (2, four)
+
+
+def scored_on(board):
+    """The views this character's figure has, out of the ones that are compared"""
+    present = getattr(board, 'cells', None) or four
+    return tuple(v for v in scored if v in present)
 
 
 def project(P, view, scale):

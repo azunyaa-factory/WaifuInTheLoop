@@ -143,7 +143,7 @@ def build(ribbon_list, support, heights=None):
     out = []
     for r in ribbon_list:
         G, cling = sheet(r, support, lifts[r['name']])
-        out.append({'name': r['name'], 'group': r['group'], 'kind': r['kind'], 'grid': G, 'pushed': cling, 'detached_at': r['release'] or 0, 'joined': r['joined'], 'neighbors': r['neighbors'], 'groove_rows': r['groove_rows'],
+        out.append({'name': r['name'], 'group': r['group'], 'kind': r['kind'], 'color': r.get('color'), 'grid': G, 'pushed': cling, 'detached_at': r['release'] or 0, 'joined': r['joined'], 'neighbors': r['neighbors'], 'groove_rows': r['groove_rows'],
                   'line_names': r['line_names'], 'tuck': r['tuck'], 'mirror': r['mirror'], 'shell': bool(r.get('shell')), 'on_center': r.get('on_center', [False, False]), 'carved': r['carved'] + [[o['place'][0], o['window'][0] + .10, o['window'][3] - .06, o['place'][1]] for o in r.get('grain', []) if o['height'] < 0], 'open_tip': r['open_tip']})
     return out
 

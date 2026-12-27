@@ -18,11 +18,11 @@ python hair.py 폴더
 | `page` | 유저가 고칠 데를 눌러 알려 주는 화면을 띄운다 |
 | `ok 단계 "유저의 말"` | 유저의 오케이를 말 그대로 남긴다 |
 | `bald` | 피규어 그림이 없을 때 원화에 맞춰 민머리를 만든다 |
-| `request 종류` | 그림 모델에게 줄 요청문과 그림을 만든다: `angles`(다각도), `figure`(피규어), `colormap`(색칠), `underlayer`(밑층). 보내지는 않는다 |
+| `request 종류` | 그림 모델에게 줄 요청문과 그림을 만든다: `angles`(다각도), `figure`(피규어), `colormap`(색칠), `underlayer`(밑층). `--six`를 붙이면 여섯 방향용이다. 보내지는 않는다 |
 
 | 단계 | 할 일 | 넘어가는 문 |
 |---|---|---|
-| `figure` 피규어 | `figure.jpg`를 넣는다. 없으면 `request angles` → `request figure` | 네 방향으로 나뉜다 |
+| `figure` 피규어 | `figure.jpg`를 넣는다. 2×2(정면, 45도, 옆, 뒤)이고, 머리가 좌우로 다르면 3×2(정면, 45도, 옆, 뒤, 오른쪽 옆, 오른쪽 45도)로 한다. 없으면 `request angles` → `request figure` | 방향마다 나뉜다 |
 | `colormap` 색칠 | 다발마다 색을 칠한 `colormap.jpg`를 넣는다. 없으면 `request colormap` | 피규어와 자리가 맞는다 |
 | `lines` 선 | `pictures/ruler-*.jpg`와 `pictures/colormap-*.jpg`를 보고 `points.json`과 `locks.json`을 쓴다 | 선이 모두 C나 S 하나다. 꼬리는 물결을 찍은 그대로 둔다 |
 | `face` 얼굴 | `pictures/ruler-face.jpg`를 보고 `face.json`에 두상과 눈의 자리를 적는다 | **유저의 오케이** |
