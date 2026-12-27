@@ -61,3 +61,7 @@ python -m unittest discover -s 시험 -t .
 ## 얼굴의 출처
 
 `얼굴들/`의 얼굴은 파일에 CC0로 적힌 VRoid 견본 넷(Base_Female, Sendagaya_Shino, Victoria_Rubin, Vivi)에서 왔고, 눈모양이 다른 일곱은 그것을 고친 것이다. 견본은 [vrm-samples](https://github.com/madjin/vrm-samples)에서 받았다.
+
+## 이용 조건
+
+[MIT](LICENSE). 이름만 남기면 누구나 쓰고 고칠 수 있다. `얼굴들/`의 바탕이 된 VRoid 견본은 CC0다.
