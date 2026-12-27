@@ -88,6 +88,12 @@ When sheets overlap, each one is lifted forward to keep the order, so from the s
 - From the notch, a tip heads straight for its end point and the bulge fades with it. If it follows the groove further and then turns, the tip swells and goes blunt. If it is still blunt, zoom in on the figure and check that the end point belongs to that lock.
 - Fitting does not move the grooves of a shell. Moving inner grooves barely changes the score, so they drifted and made the surface bumpy.
 
+### The crown of swept-back hair
+
+- Write the line where the two mirrored halves meet as `가운데선` (center line). Without it, a deep groove runs down the middle.
+- If the outline is bumpy, lower the group's `결` (grain) to about .3. Grain can rise higher than the bulge.
+- If a gap shows behind the roots of the bangs or side locks, start the swept-back lines about 10 px further forward, underneath them, and set `뿌리눌림` (root press) to 0. The gap comes from pressed roots sinking below the surface.
+
 Still different:
 
 - TressForm builds each half of tied-back hair as one continuous sheet. Here every lock is a sheet, and neighbors share the same edge points.

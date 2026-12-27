@@ -102,6 +102,8 @@ if 일.get('면'):
         길 = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G[:, C // 2], axis=0), axis=1))]
         폭 = np.linalg.norm(G[:, -1] - G[:, 0], axis=1)
         for 쪽, j in ((0, 0), (1, C - 1)):                                    # 골은 시작하는 데서 서서히 진해지고, 갈라진 뒤에는 가장자리 선이 된다
+            if m['반쪽'][쪽]:                                                   # 거울 쪽과 한 봉우리로 이어진 데는 골이 아니다
+                continue
             골 = m['골줄'][쪽]
             첫 = 골 if 골 is not None else 0 if m['무리'] == '넘긴' or not m['이웃'][쪽] else m['붙음'][쪽]
             if R - 첫 < 3:
